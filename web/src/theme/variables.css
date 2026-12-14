@@ -1,11 +1,11 @@
-.switch-alert .alert-button-group {
+.confirm-alert .alert-button-group {
     flex-direction: row;
     justify-content: stretch;
     gap: 12px;
     padding: 0 16px 16px;
 }
 
-.switch-alert .alert-button {
+.confirm-alert .alert-button {
     flex: 1;
     margin: 0;
     border: 1px solid var(--ion-color-medium);
@@ -13,17 +13,17 @@
     text-transform: none;
 }
 
-.switch-alert .alert-button.alert-danger {
+.confirm-alert .alert-button.alert-danger {
     color: var(--ion-color-danger);
     border-color: var(--ion-color-danger);
 }
 
-.switch-alert .alert-button.alert-cancel {
+.confirm-alert .alert-button.alert-cancel {
     color: var(--ion-text-color);
     border-color: var(--ion-color-medium);
 }
 
-.switch-alert .alert-button-inner {
+.confirm-alert .alert-button-inner {
     justify-content: center;
 }
 

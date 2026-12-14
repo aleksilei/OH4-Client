@@ -66,6 +66,9 @@ export const useChatStore = defineStore('chat', () => {
     function handle(msg: Message) {
         switch (msg.type) {
             // TODO implement all cases
+            case -1:
+                console.error('server error:', msg.error)
+                break
             case 1:
                 const event = membershipEvent(msg)
                 if (event) {
@@ -73,9 +76,6 @@ export const useChatStore = defineStore('chat', () => {
                     return
                 }
                 timeline.value.push({ kind: 'message', id: msg.id, msg })
-                break
-            case -1:
-                console.error('server error:', msg.error)
                 break
             case 4:
                 if (!msg.channels) break
@@ -108,6 +108,19 @@ export const useChatStore = defineStore('chat', () => {
             }
             ws.onmessage = (event) => handle(JSON.parse(event.data))
         })
+    }
+    
+    function logout() {
+        const socket = ws
+        ws = null
+        if (socket) {
+            socket.onopen = null
+            socket.onmessage = null
+            socket.onclose = null
+            socket.onerror = null
+        }
+        connected.value = false
+        clearSession()
     }
     
     function clearSession() {
@@ -190,6 +203,7 @@ export const useChatStore = defineStore('chat', () => {
         sendChat,
         messagesById,
         resume,
-        clearSession
+        clearSession,
+        logout
     }
 })

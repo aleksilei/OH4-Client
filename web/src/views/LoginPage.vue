@@ -27,6 +27,7 @@ async function login() {
     if (!name) return
     try {
         await chat.connect(name)
+        nick.value = ''
         router.push('/rooms')
     } catch {
         console.log('Login failed')

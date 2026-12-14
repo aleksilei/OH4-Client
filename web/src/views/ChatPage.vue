@@ -48,13 +48,6 @@ async function sendMessage(text: string, inReplyTo?: string) {
     await content.value?.$el.scrollToBottom(200)
 }
 
-onIonViewWillEnter(() => {
-    if (!chat.connected) {
-        router.replace('/')
-        return
-    }
-})
-
 function openUser(user: string) {
     console.log('clicked', user)
 }

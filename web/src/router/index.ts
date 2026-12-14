@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { useChatStore } from '@/stores/chat'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -9,10 +10,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/rooms',
     component: () => import('@/views/RoomSelectorPage.vue'),
+    meta: { requiresAuth: true }
   },
   {
     path: '/chat',
     component: () => import('@/views/ChatPage.vue'),
+    meta: { requiresAuth: true }
   },
   {
     path: '/help',
@@ -23,6 +26,11 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+})
+
+router.beforeEach((to) => {
+  const chat = useChatStore()
+  if (to.meta.requiresAuth && !chat.nick) return '/'
 })
 
 export default router
