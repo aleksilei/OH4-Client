@@ -1,3 +1,55 @@
-/*
-* https://ionicframework.com/docs/theming/basics
-*/
+.switch-alert .alert-button-group {
+    flex-direction: row;
+    justify-content: stretch;
+    gap: 12px;
+    padding: 0 16px 16px;
+}
+
+.switch-alert .alert-button {
+    flex: 1;
+    margin: 0;
+    border: 1px solid var(--ion-color-medium);
+    border-radius: 12px;
+    text-transform: none;
+}
+
+.switch-alert .alert-button.alert-danger {
+    color: var(--ion-color-danger);
+    border-color: var(--ion-color-danger);
+}
+
+.switch-alert .alert-button.alert-cancel {
+    color: var(--ion-text-color);
+    border-color: var(--ion-color-medium);
+}
+
+.switch-alert .alert-button-inner {
+    justify-content: center;
+}
+
+.input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px;
+    width: 100%;
+}
+
+.input-row > ion-input,
+.input-row > ion-textarea {
+    flex: 1;
+    min-width: 0
+}
+
+.input-row > ion-button {
+    flex: none;
+    margin: 8px;
+}
+
+.send-button {
+    --border-radius: 50%;
+    --padding-start: 0;
+    --padding-end: 0;
+    width: 40px;
+    height: 40px;
+}

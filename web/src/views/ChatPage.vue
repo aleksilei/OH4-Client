@@ -1,27 +1,53 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import {
-  IonButton,
-  IonButtons,
-  IonCol,
   IonContent,
   IonFooter,
-  IonGrid,
   IonHeader,
   IonPage,
-  IonRow,
-  IonText,
   IonTitle,
   IonToolbar,
   onIonViewWillEnter,
-  IonTextarea,
-  IonIcon
+  IonList,
+  IonButtons,
+  IonBackButton
 } from '@ionic/vue'
 import { useChatStore } from '@/stores/chat';
 import router from '@/router';
-import { send } from 'ionicons/icons'
+import type { ChatMessage } from '@/types/messages';
+import TimelineEvent from '@/components/TimelineEvent.vue';
+import ChatMessageItem from '@/components/ChatMessageItem.vue';
+import ChatComposer from '@/components/ChatComposer.vue';
 
 const chat = useChatStore()
+const replyingTo = ref<ChatMessage | null>(null)
+const list = ref<InstanceType<typeof IonList>>()
+const content = ref<InstanceType<typeof IonContent>>()
+const composer = ref<InstanceType<typeof ChatComposer>>()
+const highlighted = ref<string | null>(null)
+
+function scrollToMessage(id: string) {
+    document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    highlighted.value = id
+    setTimeout(() => {
+        if (highlighted.value === id) highlighted.value = null
+    }, 1500)
+}
+
+async function startReply(msg: ChatMessage) {
+    replyingTo.value = msg
+    await list.value?.$el.closeSlidingItems()
+    composer.value?.focus()
+}
+
+async function sendMessage(text: string, inReplyTo?: string) {
+    chat.sendChat(text, inReplyTo)
+
+    // Wait for Vue to render the new message before scrolling to it
+    await nextTick()
+    await content.value?.$el.scrollToBottom(200)
+}
+
 onIonViewWillEnter(() => {
     if (!chat.connected) {
         router.replace('/')
@@ -29,59 +55,58 @@ onIonViewWillEnter(() => {
     }
 })
 
-const draft = ref('')
-
-function submit() {
-    const text = draft.value.trim()
-    if (!text) return
-    chat.sendChat(text)
-    draft.value = ''
+function openUser(user: string) {
+    console.log('clicked', user)
 }
 </script>
 
 <template>
-  <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>Logged in as {{ chat.nick }}</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <ion-page>
+        <ion-header>
+            <ion-toolbar>
+                <ion-buttons slot="start">
+                    <ion-back-button default-href="/rooms" />
+                </ion-buttons>
+                <ion-title>Logged in as {{ chat.nick }}</ion-title>
+            </ion-toolbar>
+        </ion-header>
 
-    <ion-content class="ion-padding">
-      <p v-if="!chat.connected">Connecting...</p>
-      
-      <p v-for="m in chat.chatMessages" :key="m.id">
-        <strong>{{ m.user }}</strong>: {{ m.message }}
-      </p>
-    </ion-content>
-    
-    <ion-footer>
-        <ion-toolbar>
-            <form @submit.prevent="submit" class="composer">
-                <ion-textarea
-                    v-model="draft"
+        <ion-content ref="content" class="ion-padding">
+            <p v-if="!chat.connected">Connecting...</p>
+
+            <ion-list ref="list" lines="none" class="timeline">
+                <template v-for="event in chat.timeline" :key="event.id">
+                    <TimelineEvent
+                        v-if="event.kind === 'event'"
+                        :text="event.text"
+                        :tone="event.tone"
+                    />
+                    <ChatMessageItem
+                        v-else
+                        :message="event.msg"
+                        :highlighted="highlighted === event.id"
+                        @reply="startReply"
+                        @open-user="openUser"
+                        @jump="scrollToMessage"
+                    />
+                </template>
+            </ion-list>
+        </ion-content>
+
+        <ion-footer>
+            <ion-toolbar>
+                <ChatComposer
+                    ref="composer"
+                    v-model:replying-to="replyingTo"
                     :placeholder="`Message #${chat.currentChannel}`"
-                    :auto-grow="true"
-                    :rows="1"
-                    enterkeyhint="send"
-                    @keydown.enter.exact.prevent="submit"
+                    :disabled="!chat.connected"
+                    @send="sendMessage"
                 />
-                <ion-button type="submit" fill="clear" :disabled="!draft.trim()">
-                    <ion-icon slot="icon-only" :icon="send"/>
-                </ion-button>
-            </form>
-        </ion-toolbar>
-    </ion-footer>
-  </ion-page>
+            </ion-toolbar>
+        </ion-footer>
+    </ion-page>
 </template>
 
-<style>
-.composer {
-    display: flex;
-    align-items: flex-end;
-    gap: 4px;
-}
-.composer ion-textarea {
-    flex: 1;
-}
+<style scoped>
+.timeline { background: transparent; }
 </style>
