@@ -36,3 +36,5 @@ go.work.sum
 # Local Docker Compose overrides
 compose.override.yaml
 docker-compose.override.yml
+
+bin/
