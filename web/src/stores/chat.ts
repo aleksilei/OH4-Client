@@ -1,17 +1,55 @@
 import { defineStore } from "pinia";
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import type { ChatMessage, Message } from '@/types/messages'
 import { type TimelineEntry, type ChannelInfo } from "@/types/internal";
 import type { EventTone } from "@/types/internal";
-    
+import type { ResumeResult } from "@/types/internal";
+
+const SESSION_KEY = 'oh4-chat-session'
+const SESSION_MAX_ENTRIES = 500
+
+interface SavedSession {
+    nick: string
+    channel: string
+    timeline: TimelineEntry[]
+}
+
+function loadSession(): SavedSession | null {
+    try {
+        const raw = sessionStorage.getItem(SESSION_KEY)
+        return raw ? JSON.parse(raw) as SavedSession : null
+    } catch {
+        return null
+    }
+}
+
 export const useChatStore = defineStore('chat', () => {
     let ws: WebSocket | null = null
     const connected = ref(false)
     const channels = ref<ChannelInfo[]>([])
-    const currentChannel = ref<string>()
-    const nick = ref<string>()
-    const timeline = ref<TimelineEntry[]>([])
+
+    const saved = loadSession()
+    const currentChannel = ref<string | undefined>(saved?.channel)
+    const nick = ref<string | undefined>(saved?.nick)
+    const timeline = ref<TimelineEntry[]>(saved?.timeline ?? [])
     
+    watch([nick, currentChannel, timeline], () => {
+        if (!nick.value || !currentChannel.value) {
+            sessionStorage.removeItem(SESSION_KEY)
+            return
+        }
+        const session: SavedSession = {
+            nick: nick.value,
+            channel: currentChannel.value,
+            timeline: timeline.value.slice(-SESSION_MAX_ENTRIES)
+        }
+        try {
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+        } catch (err) {
+            console.warn('could not save session: ', err)
+        }
+    }, { deep: true })
+
     const messagesById = computed(() => {
         const map = new Map<string, ChatMessage>()
         for (const e of timeline.value) {
@@ -70,6 +108,25 @@ export const useChatStore = defineStore('chat', () => {
             }
             ws.onmessage = (event) => handle(JSON.parse(event.data))
         })
+    }
+    
+    function clearSession() {
+        nick.value = undefined
+        currentChannel.value = undefined
+        timeline.value = []
+        channels.value = []
+    }
+    
+    async function resume(): Promise<ResumeResult> {
+        if (!nick.value || !currentChannel.value) return 'none'
+        try {
+            await connect(nick.value, currentChannel.value)
+            addEvent('Reconnected, some messages may be missing', 'success')
+            return 'resumed'
+        } catch {
+            clearSession()
+            return 'failed'
+        }
     }
     
     function joinChannel(channel: string) {
@@ -131,6 +188,8 @@ export const useChatStore = defineStore('chat', () => {
         fetchChannels,
         send,
         sendChat,
-        messagesById
+        messagesById,
+        resume,
+        clearSession
     }
 })

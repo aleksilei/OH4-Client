@@ -24,12 +24,26 @@ import '@ionic/vue/css/palettes/dark.system.css'
 /* Theme overrides */
 import './theme/variables.css'
 
+import { useChatStore } from './stores/chat.ts'
+import { showError } from './utils/notify.ts'
+
 const app = createApp(App)
 
 app.use(IonicVue)
 app.use(createPinia())
 app.use(router)
 
-router.isReady().then(() => {
+router.isReady().then(async () => {
+  const chat = useChatStore()
+  const result = await chat.resume()
+  if (result === 'resumed' && router.currentRoute.value.path === '/') {
+    await router.replace('/chat')
+  }
+
   app.mount('#app')
+
+  if (result === 'failed') {
+    await router.replace('/')
+    showError('Could not reach the server. Sign in again.')
+  }
 })

@@ -9,7 +9,6 @@ defineProps<{
     disabled?: boolean
 }>()
 
-// Two-way bound with the parent: v-model:replying-to="..."
 const replyingTo = defineModel<ChatMessage | null>('replyingTo', { default: null })
 
 const emit = defineEmits<{
@@ -35,7 +34,6 @@ function focus() {
     textarea.value?.$el.setFocus()
 }
 
-// Lets the parent call composer.value?.focus()
 defineExpose({ focus })
 </script>
 

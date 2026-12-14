@@ -2,15 +2,9 @@
 import { ref } from 'vue'
 import {
   IonButton,
-  IonButtons,
-  IonCol,
   IonContent,
-  IonFooter,
-  IonGrid,
   IonHeader,
   IonPage,
-  IonRow,
-  IonText,
   IonTitle,
   IonToolbar,
   onIonViewWillEnter,
@@ -20,7 +14,6 @@ import {
   IonInput,
   IonBadge,
   IonLabel,
-  IonToast
 } from '@ionic/vue'
 import { alertController } from '@ionic/vue';
 import { useChatStore } from '@/stores/chat';
@@ -61,8 +54,6 @@ async function create(input: string) {
 }
 
 async function join(channel: string) {
-    // If the channel already exists
-    // Toast the user an error and return
     if (channel === chat.currentChannel) {
         router.push('/chat')
         return

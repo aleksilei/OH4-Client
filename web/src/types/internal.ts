@@ -11,3 +11,4 @@ export type TimelineEntry =
     | { kind: 'message'; id: string; msg: ChatMessage }
     | { kind: 'event'; id: string; text: string; tone: EventTone }
 
+export type ResumeResult = 'none' | 'resumed' | 'failed'
