@@ -10,8 +10,10 @@ import {
   onIonViewWillEnter,
   IonList,
   IonButtons,
-  IonBackButton
+  IonBackButton,
+  modalController
 } from '@ionic/vue'
+import TopicDialog from '@/components/TopicDialog.vue';
 import { useChatStore } from '@/stores/chat';
 import router from '@/router';
 import type { ChatMessage } from '@/types/messages';
@@ -48,6 +50,18 @@ async function sendMessage(text: string, inReplyTo?: string) {
     await content.value?.$el.scrollToBottom(200)
 }
 
+async function editTopic() {
+    const modal = await modalController.create({
+        component: TopicDialog,
+        componentProps: { current: chat.currentTopic ?? '' },
+        cssClass: 'topic-dialog',
+    })
+    await modal.present()
+
+    const { data, role } = await modal.onWillDismiss<string>()
+    if (role === 'confirm' && data) chat.changeTopic(data)
+}
+
 function openUser(user: string) {
     console.log('clicked', user)
 }
@@ -60,7 +74,17 @@ function openUser(user: string) {
                 <ion-buttons slot="start">
                     <ion-back-button default-href="/rooms" />
                 </ion-buttons>
-                <ion-title>Logged in as {{ chat.nick }}</ion-title>
+                <ion-title>
+                    <div class="room-name">{{ chat.currentChannel }}</div>
+                    <button
+                        type="button"
+                        class="room-topic"
+                        :disabled="!chat.connected"
+                        @click="editTopic"
+                    >
+                        {{ chat.currentTopic || 'Set a topic' }}
+                    </button>
+                </ion-title>
             </ion-toolbar>
         </ion-header>
 
@@ -102,4 +126,30 @@ function openUser(user: string) {
 
 <style scoped>
 .timeline { background: transparent; }
+
+.room-name,
+.room-topic {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-topic {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 0.75em;
+    font-weight: normal;
+    text-align: left;
+    color: var(--ion-color-primary);
+    cursor: pointer;
+}
+
+.room-topic:disabled {
+    color: var(--ion-color-medium);
+    cursor: default;
+}
 </style>

@@ -11,6 +11,7 @@ const SESSION_MAX_ENTRIES = 500
 interface SavedSession {
     nick: string
     channel: string
+    topic?: string
     timeline: TimelineEntry[]
 }
 
@@ -29,11 +30,12 @@ export const useChatStore = defineStore('chat', () => {
     const channels = ref<ChannelInfo[]>([])
 
     const saved = loadSession()
-    const currentChannel = ref<string | undefined>(saved?.channel)
     const nick = ref<string | undefined>(saved?.nick)
+    const currentChannel = ref<string | undefined>(saved?.channel)
+    const topic = ref<string | undefined>(saved?.topic)
     const timeline = ref<TimelineEntry[]>(saved?.timeline ?? [])
     
-    watch([nick, currentChannel, timeline], () => {
+    watch([nick, currentChannel, topic, timeline], () => {
         if (!nick.value || !currentChannel.value) {
             sessionStorage.removeItem(SESSION_KEY)
             return
@@ -41,6 +43,7 @@ export const useChatStore = defineStore('chat', () => {
         const session: SavedSession = {
             nick: nick.value,
             channel: currentChannel.value,
+            topic: topic.value,
             timeline: timeline.value.slice(-SESSION_MAX_ENTRIES)
         }
         try {
@@ -76,6 +79,9 @@ export const useChatStore = defineStore('chat', () => {
                     return
                 }
                 timeline.value.push({ kind: 'message', id: msg.id, msg })
+                break
+            case 3:
+                topic.value = msg.topic
                 break
             case 4:
                 if (!msg.channels) break
@@ -126,6 +132,7 @@ export const useChatStore = defineStore('chat', () => {
     function clearSession() {
         nick.value = undefined
         currentChannel.value = undefined
+        topic.value = undefined
         timeline.value = []
         channels.value = []
     }
@@ -146,6 +153,7 @@ export const useChatStore = defineStore('chat', () => {
         if (!nick.value) return
         if (channel == currentChannel.value) return
         timeline.value = []
+        topic.value = undefined 
         currentChannel.value = channel
         send({ type: 2, channel, nick: nick.value })
     }
@@ -190,12 +198,17 @@ export const useChatStore = defineStore('chat', () => {
         return null
     }
     
+    function changeTopic(text: string) {
+        send({ type: 3, topic: text })
+    }
+    
     return {
         connected,
         timeline,
         channels,
         connect,
         currentChannel,
+        currentTopic: topic,
         nick,
         joinChannel,
         fetchChannels,
@@ -204,6 +217,7 @@ export const useChatStore = defineStore('chat', () => {
         messagesById,
         resume,
         clearSession,
-        logout
+        logout,
+        changeTopic
     }
 })

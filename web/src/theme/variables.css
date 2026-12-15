@@ -46,6 +46,12 @@
     margin: 8px;
 }
 
+.topic-dialog {
+    --width: min(90vw, 340px);
+    --height: fit-content;
+    --border-radius: 16px;
+}
+
 .send-button {
     --border-radius: 50%;
     --padding-start: 0;
