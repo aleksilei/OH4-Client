@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { IonicVue } from '@ionic/vue'
+import { IonicVue, isPlatform } from '@ionic/vue'
 
 import App from './App.vue'
 import router from './router'
@@ -29,7 +29,9 @@ import { showError } from './utils/notify.ts'
 
 const app = createApp(App)
 
-app.use(IonicVue)
+app.use(IonicVue, {
+  swipeBackEnabled: isPlatform('capacitor') || isPlatform('pwa')
+})
 app.use(createPinia())
 app.use(router)
 

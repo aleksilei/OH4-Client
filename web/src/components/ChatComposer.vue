@@ -61,10 +61,7 @@ defineExpose({ focus })
                 v-model="draft"
                 :placeholder="placeholder"
                 :auto-grow="true"
-                :rows="1"
                 enterkeyhint="send"
-                @keydown.enter.exact.prevent="submit"
-                @keydown.esc="cancelReply"
             />
             <ion-button
                 type="submit"
@@ -77,3 +74,10 @@ defineExpose({ focus })
         </form>
     </div>
 </template>
+
+<style scoped>
+ion-textarea {
+    max-height: 30vh;
+    overflow-y: auto;
+}
+</style>

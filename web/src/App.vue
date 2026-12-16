@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { IonApp, IonRouterOutlet } from '@ionic/vue'
+import { IonApp, IonRouterOutlet, isPlatform } from '@ionic/vue'
 import { watch } from 'vue';
 import { toastController } from '@ionic/vue';
 import { useChatStore } from './stores/chat';
 
 const chat = useChatStore()
+const animatePages = isPlatform('capacitor') || isPlatform('pwa')
 let toast: HTMLIonToastElement | undefined
 
 watch(() => chat.reconnecting, async (on) => {
@@ -30,6 +31,6 @@ async function hideToast() {
 
 <template>
   <ion-app>
-    <ion-router-outlet />
+    <ion-router-outlet :animated="animatePages"/>
   </ion-app>
 </template>
