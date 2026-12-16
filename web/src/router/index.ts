@@ -21,6 +21,13 @@ const routes: RouteRecordRaw[] = [
     path: '/help',
     component: () => import('@/views/HelpPage.vue'),
   },
+  {
+    path: '/dm/:nick',
+    name: 'dm',
+    component: () => import('@/views/DirectMessagePage.vue'),
+    props: true,
+    meta: { requiresAuth: true }
+  }
 ]
 
 const router = createRouter({

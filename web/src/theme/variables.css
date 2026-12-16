@@ -27,6 +27,11 @@
     justify-content: center;
 }
 
+.confirm-alert .alert-button.alert-success {
+    color: var(--ion-color-success);
+    border-color: var(--ion-color-success);
+}
+
 .input-row {
     display: flex;
     align-items: center;
@@ -44,6 +49,21 @@
 .input-row > ion-button {
     flex: none;
     margin: 8px;
+}
+
+.title-main,
+.title-sub {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.title-sub {
+    font-size: 0.75em;
+    font-weight: normal;
+    color: var(--ion-color-medium);
 }
 
 .topic-dialog {

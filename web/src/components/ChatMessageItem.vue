@@ -4,16 +4,21 @@ import type { ChatMessage } from '@/types/messages'
 import { formatTime } from '@/utils/time'
 import ReplyQuote from './ReplyQuote.vue'
 
-defineProps<{
+withDefaults(defineProps<{
     message: ChatMessage
     highlighted?: boolean
-}>()
+    authorClickable?: boolean
+    own?: boolean
+}>(), {
+    authorClickable: true
+})
 
 const emit = defineEmits<{
     reply: [message: ChatMessage]
     openUser: [user: string]
     jump: [id: string]
 }>()
+
 </script>
 
 <template>
@@ -21,12 +26,16 @@ const emit = defineEmits<{
         <ion-item class="message-item">
             <article :id="`msg-${message.id}`" class="message" :class="{ highlight: highlighted }">
                 <button
+                    v-if="authorClickable && !own"
                     type="button"
                     class="message-author"
                     @click="emit('openUser', message.user)"
                 >
                     {{ message.user }} {{ formatTime(message.sent) }}
                 </button>
+                <span v-else class="message-author static" :class="{ own }">
+                    {{ message.user }} {{ formatTime(message.sent) }}
+                </span>
                 <ReplyQuote v-if="message.inReplyTo" :reply-to="message.inReplyTo" @jump="emit('jump', $event)" />
                 <p class="message-body">{{ message.message }}</p>
             </article>
@@ -70,6 +79,16 @@ const emit = defineEmits<{
 
 .message.highlight {
     animation: reply-flash 1.5s ease-out;
+}
+    
+.message-author.static {
+    display: block;
+    color: inherit;
+    cursor: default;
+}
+
+.message-author.own {
+    color: var(--ion-color-success);
 }
 
 @keyframes reply-flash {

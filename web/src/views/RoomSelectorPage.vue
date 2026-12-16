@@ -15,7 +15,8 @@ import {
   IonInput,
   IonBadge,
   IonLabel,
-  useIonRouter
+  useIonRouter,
+  IonListHeader
 } from '@ionic/vue'
 import { alertController } from '@ionic/vue';
 import { useChatStore } from '@/stores/chat';
@@ -97,13 +98,20 @@ async function confirmLogout() {
     chat.logout()
     ionRouter.navigate('/', 'root', 'replace')
 }
+
+function openChat(peer: string) {
+    router.push({ name: 'dm', params: { nick: peer }})
+}
 </script>
 
 <template>
   <ion-page>
     <ion-header>
       <ion-toolbar>
-        <ion-title>Oh4 Chat roomlist | Logged in as {{ chat.nick }}</ion-title>
+        <ion-buttons slot="start">
+            <ion-button router-link="/help">Help</ion-button>
+        </ion-buttons>
+        <ion-title>Logged in as: {{ chat.nick }}</ion-title>
         <ion-buttons slot="end">
             <ion-button color="danger" fill="outline" @click="confirmLogout">Logout</ion-button>
         </ion-buttons>
@@ -112,6 +120,9 @@ async function confirmLogout() {
 
     <ion-content class="ion-padding">
         <ion-list>
+            <ion-list-header>
+                <ion-label>Rooms</ion-label>
+            </ion-list-header>
             <ion-item
                 v-for="ch in chat.channels"
                 :key="ch.name"
@@ -135,6 +146,23 @@ async function confirmLogout() {
                 Continue
             </ion-button>
         </form>
+        <ion-list>
+            <ion-list-header>
+                <ion-label>Private chats</ion-label>
+            </ion-list-header>
+            <ion-item
+                v-for="peer in chat.privateChats"
+                :key="peer"
+                button
+                @click="openChat(peer)"
+            >
+                <ion-label>{{ peer }}</ion-label>
+            </ion-item>
+            
+            <ion-item v-if="chat.privateChats.length === 0" lines="none">
+                <ion-label color="medium">Tap someone's name in a room to message them.</ion-label>
+            </ion-item>
+        </ion-list>
     </ion-content>
   </ion-page>
 </template>

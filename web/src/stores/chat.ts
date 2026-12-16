@@ -13,6 +13,7 @@ interface SavedSession {
     channel: string
     topic?: string
     timeline: TimelineEntry[]
+    directMessages?: Record<string, TimelineEntry[]>
 }
 
 function loadSession(): SavedSession | null {
@@ -34,8 +35,9 @@ export const useChatStore = defineStore('chat', () => {
     const currentChannel = ref<string | undefined>(saved?.channel)
     const topic = ref<string | undefined>(saved?.topic)
     const timeline = ref<TimelineEntry[]>(saved?.timeline ?? [])
+    const directMessages = ref<Record<string, TimelineEntry[]>>(saved?.directMessages ?? {})
     
-    watch([nick, currentChannel, topic, timeline], () => {
+    watch([nick, currentChannel, topic, timeline, directMessages], () => {
         if (!nick.value || !currentChannel.value) {
             sessionStorage.removeItem(SESSION_KEY)
             return
@@ -44,7 +46,12 @@ export const useChatStore = defineStore('chat', () => {
             nick: nick.value,
             channel: currentChannel.value,
             topic: topic.value,
-            timeline: timeline.value.slice(-SESSION_MAX_ENTRIES)
+            timeline: timeline.value.slice(-SESSION_MAX_ENTRIES),
+            directMessages: Object.fromEntries(
+                Object.entries(directMessages.value).map(([peer, entries]) =>
+                    [peer, entries.slice(-SESSION_MAX_ENTRIES)]
+                )
+            )
         }
         try {
             sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
@@ -55,11 +62,28 @@ export const useChatStore = defineStore('chat', () => {
 
     const messagesById = computed(() => {
         const map = new Map<string, ChatMessage>()
-        for (const e of timeline.value) {
-            if (e.kind === 'message') map.set(e.id, e.msg)
+        for (const entries of [timeline.value, ...Object.values(directMessages.value)]) {
+            for (const e of entries) {
+                if (e.kind === 'message') map.set(e.id, e.msg)
+            }
         }
         return map
     })
+    
+    function lastMessageTime(entries: TimelineEntry[]): number {
+        for (let i = entries.length - 1; i >= 0; i--) {
+            const e = entries[i]!
+            if (e.kind === 'message') return e.msg.sent
+        }
+        return 0
+    }
+    
+    const privateChats = computed(() =>
+        Object.keys(directMessages.value)
+            .sort((a, b) =>
+                  lastMessageTime(conversation(b)) - lastMessageTime(conversation(a))
+            )
+    )
     
     function send(msg: Message) {
         if (ws?.readyState !== WebSocket.OPEN) return
@@ -73,6 +97,10 @@ export const useChatStore = defineStore('chat', () => {
                 console.error('server error:', msg.error)
                 break
             case 1:
+                if (msg.directMessageTo) {
+                    conversationWith(msg.user).push({ kind: 'message', id: msg.id, msg })
+                    break
+                }
                 const event = membershipEvent(msg)
                 if (event) {
                     addEvent(event)
@@ -124,6 +152,7 @@ export const useChatStore = defineStore('chat', () => {
             socket.onmessage = null
             socket.onclose = null
             socket.onerror = null
+            if (!socket.CLOSED) socket.close()
         }
         connected.value = false
         clearSession()
@@ -135,6 +164,7 @@ export const useChatStore = defineStore('chat', () => {
         topic.value = undefined
         timeline.value = []
         channels.value = []
+        directMessages.value = {}
     }
     
     async function resume(): Promise<ResumeResult> {
@@ -174,18 +204,31 @@ export const useChatStore = defineStore('chat', () => {
         }
     }
     
-    function sendChat(text: string, inReplyTo?: string) {
-        if (!nick.value) return
-        const msg: ChatMessage = {
+    function newMessage(text: string, inReplyTo?: string, directMessageTo?: string): ChatMessage | null {
+        if (!nick.value) return null
+        return {
             type: 1,
             id: crypto.randomUUID(),
             user: nick.value,
             message: text,
             sent: Date.now(),
-            inReplyTo
+            inReplyTo,
+            directMessageTo,
         }
+    }
+    
+    function sendChat(text: string, inReplyTo?: string) {
+        const msg = newMessage(text, inReplyTo)
+        if (!msg) return
         send(msg)
         timeline.value.push({ kind: 'message', id: msg.id, msg })
+    }
+
+    function sendDirect(to: string, text: string, inReplyTo?: string) {
+        const msg = newMessage(text, inReplyTo, to)
+        if (!msg) return
+        send(msg)
+        conversationWith(to).push({ kind: 'message', id: msg.id, msg })
     }
     
     function addEvent(text: string, tone: EventTone = 'neutral') {
@@ -200,6 +243,14 @@ export const useChatStore = defineStore('chat', () => {
     
     function changeTopic(text: string) {
         send({ type: 3, topic: text })
+    }
+    
+    function conversationWith(peer: string): TimelineEntry[] {
+        return (directMessages.value[peer] ??= [])
+    }
+    
+    function conversation(peer: string): TimelineEntry[] {
+        return directMessages.value[peer] ?? []
     }
     
     return {
@@ -218,6 +269,10 @@ export const useChatStore = defineStore('chat', () => {
         resume,
         clearSession,
         logout,
-        changeTopic
+        changeTopic,
+        directMessages,
+        privateChats,
+        conversation,
+        sendDirect
     }
 })
