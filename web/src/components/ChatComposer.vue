@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { IonButton, IonIcon, IonTextarea } from '@ionic/vue'
 import { close, send } from 'ionicons/icons'
 import type { ChatMessage } from '@/types/messages'
+import { useChatStore } from '@/stores/chat'
 
 defineProps<{
     placeholder?: string
@@ -17,8 +18,10 @@ const emit = defineEmits<{
 
 const draft = ref('')
 const textarea = ref<InstanceType<typeof IonTextarea>>()
+const chat = useChatStore()
 
 function submit() {
+    if (!chat.connected) return
     const text = draft.value.trim()
     if (!text) return
     emit('send', text, replyingTo.value?.id)

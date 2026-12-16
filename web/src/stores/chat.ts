@@ -27,6 +27,9 @@ function loadSession(): SavedSession | null {
 
 export const useChatStore = defineStore('chat', () => {
     let ws: WebSocket | null = null
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let retryDelay = 1000
+    const reconnecting = ref(false)
     const connected = ref(false)
     const channels = ref<ChannelInfo[]>([])
 
@@ -36,6 +39,10 @@ export const useChatStore = defineStore('chat', () => {
     const topic = ref<string | undefined>(saved?.topic)
     const timeline = ref<TimelineEntry[]>(saved?.timeline ?? [])
     const directMessages = ref<Record<string, TimelineEntry[]>>(saved?.directMessages ?? {})
+    
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && reconnecting.value) reconnectNow()
+    })
     
     watch([nick, currentChannel, topic, timeline, directMessages], () => {
         if (!nick.value || !currentChannel.value) {
@@ -123,36 +130,39 @@ export const useChatStore = defineStore('chat', () => {
         if (ws) return Promise.resolve()
         nick.value = name
         currentChannel.value = channel
-
+        return openSocket()
+    }
+    
+    function openSocket(): Promise<void> {
         return new Promise((resolve, reject) => {
-            ws = new WebSocket('/ws')
+            const socket = new WebSocket('/ws')
+            ws = socket
             
-            ws.onopen = () => {
+            socket.onopen = () => {
                 connected.value = true
-                send({ type: 2, channel, nick: name})
+                retryDelay = 1000
+                send({ type: 2, channel: currentChannel.value!, nick: nick.value! })
                 resolve()
             }
-            ws.onerror = () => {
-                reject(new Error('connection failed'))
-            }
-            ws.onclose = () => {
+            socket.onerror = () => reject(new Error('connection failed'))
+            socket.onclose = () => {
+                if (ws !== socket) return
+                    const wasConnected = connected.value
                 connected.value = false
                 ws = null
+                if (wasConnected) addEventEverywhere('You are disconnedted!', 'danger')
+                if (wasConnected || reconnecting.value) scheduleReconnect()
             }
-            ws.onmessage = (event) => handle(JSON.parse(event.data))
+            socket.onmessage = (event) => handle(JSON.parse(event.data))
         })
     }
     
     function logout() {
+        clearTimeout(retryTimer)
+        reconnecting.value = false
         const socket = ws
         ws = null
-        if (socket) {
-            socket.onopen = null
-            socket.onmessage = null
-            socket.onclose = null
-            socket.onerror = null
-            if (!socket.CLOSED) socket.close()
-        }
+        socket?.close()
         connected.value = false
         clearSession()
     }
@@ -170,12 +180,29 @@ export const useChatStore = defineStore('chat', () => {
         if (!nick.value || !currentChannel.value) return 'none'
         try {
             await connect(nick.value, currentChannel.value)
-            addEvent('Reconnected, some messages may be missing', 'success')
+            addEventEverywhere('Reconnected, some messages may be missing', 'success')
             return 'resumed'
         } catch {
             clearSession()
             return 'failed'
         }
+    }
+    
+    function scheduleReconnect() {
+        reconnecting.value = true
+        clearTimeout(retryTimer)
+        retryTimer = setTimeout(reconnectNow, retryDelay)
+        retryDelay = Math.min(retryDelay * 2, 30_000)
+    }
+    
+    async function reconnectNow() {
+        clearTimeout(retryTimer)
+        if (ws || !nick.value) return
+        try {
+            await openSocket()
+            reconnecting.value = false
+            addEventEverywhere('Reconnected, some messages may be missing', 'success')
+        } catch {}
     }
     
     function joinChannel(channel: string) {
@@ -230,8 +257,19 @@ export const useChatStore = defineStore('chat', () => {
         conversationWith(to).push({ kind: 'message', id: msg.id, msg })
     }
     
+    function newEvent(text: string, tone: EventTone): TimelineEntry {
+        return { kind: 'event', id: crypto.randomUUID(), text, tone }
+    }
+    
     function addEvent(text: string, tone: EventTone = 'neutral') {
-        timeline.value.push({ kind: 'event', id: crypto.randomUUID(), text, tone })
+        timeline.value.push(newEvent(text, tone))
+    }
+    
+    function addEventEverywhere(text: string, tone: EventTone) {
+        addEvent(text, tone)
+        for (const entries of Object.values(directMessages.value)) {
+            entries.push(newEvent(text,tone))
+        }
     }
     
     function membershipEvent(msg: ChatMessage): string | null {
@@ -272,6 +310,7 @@ export const useChatStore = defineStore('chat', () => {
         directMessages,
         privateChats,
         conversation,
-        sendDirect
+        sendDirect,
+        reconnecting
     }
 })

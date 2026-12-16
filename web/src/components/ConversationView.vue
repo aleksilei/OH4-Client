@@ -52,8 +52,6 @@ async function onSend(text: string, inReplyTo?: string) {
 
 <template>
     <ion-content ref="content" class="ion-padding">
-        <p v-if="!chat.connected">Connecting...</p>
-
         <div v-if="entries.length === 0" class="empty">
             <slot name="empty" />
         </div>
