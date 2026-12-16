@@ -92,7 +92,6 @@ export const useChatStore = defineStore('chat', () => {
     
     function handle(msg: Message) {
         switch (msg.type) {
-            // TODO implement all cases
             case -1:
                 console.error('server error:', msg.error)
                 break
