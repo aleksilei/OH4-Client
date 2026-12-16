@@ -23,7 +23,7 @@ function send(text: string, inReplyTo?: string) {
                 <ion-buttons slot="start">
                     <ion-back-button default-href="/rooms" />
                 </ion-buttons>
-                <ion-title>
+                <ion-title class="start-title">
                     <div class="title-main">{{ nick }}</div>
                     <div class="title-sub">Private message</div>
                 </ion-title>

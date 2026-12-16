@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { IonContent, IonFooter, IonList, IonToolbar } from '@ionic/vue'
 import { useChatStore } from '@/stores/chat'
 import type { ChatMessage } from '@/types/messages'
@@ -8,7 +8,7 @@ import TimelineEvent from './TimelineEvent.vue'
 import ChatMessageItem from './ChatMessageItem.vue'
 import ChatComposer from './ChatComposer.vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
     entries: TimelineEntry[]
     placeholder: string
     authorsClickable?: boolean
@@ -27,6 +27,7 @@ const highlighted = ref<string | null>(null)
 const list = ref<InstanceType<typeof IonList>>()
 const content = ref<InstanceType<typeof IonContent>>()
 const composer = ref<InstanceType<typeof ChatComposer>>()
+const hasMessages = computed(() => props.entries.some(e => e.kind === 'message'))
 
 function scrollToMessage(id: string) {
     document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -52,7 +53,7 @@ async function onSend(text: string, inReplyTo?: string) {
 
 <template>
     <ion-content ref="content" class="ion-padding">
-        <div v-if="entries.length === 0" class="empty">
+        <div v-if="!hasMessages" class="empty">
             <slot name="empty" />
         </div>
 
@@ -94,7 +95,7 @@ async function onSend(text: string, inReplyTo?: string) {
 .timeline { background: transparent; }
 
 .empty {
-    margin-top: 30vh;
+    margin-top: 15vh;
     text-align: center;
     color: var(--ion-color-medium);
 }

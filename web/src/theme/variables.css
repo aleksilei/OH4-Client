@@ -1,35 +1,43 @@
-.confirm-alert .alert-button-group {
+ion-alert.confirm-alert .alert-wrapper .alert-button-group {
     flex-direction: row;
+    flex-wrap: nowrap;
     justify-content: stretch;
     gap: 12px;
     padding: 0 16px 16px;
 }
 
-.confirm-alert .alert-button {
+ion-alert.confirm-alert .alert-wrapper .alert-button-group .alert-button {
     flex: 1;
+    min-width: 0;
     margin: 0;
     border: 1px solid var(--ion-color-medium);
     border-radius: 12px;
     text-transform: none;
 }
 
-.confirm-alert .alert-button.alert-danger {
+ion-alert.confirm-alert .alert-wrapper .alert-button-group .alert-button.alert-danger {
     color: var(--ion-color-danger);
     border-color: var(--ion-color-danger);
 }
 
-.confirm-alert .alert-button.alert-cancel {
+ion-alert.confirm-alert .alert-wrapper .alert-button-group .alert-button.alert-cancel {
     color: var(--ion-text-color);
     border-color: var(--ion-color-medium);
 }
 
-.confirm-alert .alert-button-inner {
+ion-alert.confirm-alert .alert-wrapper .alert-button-group .alert-button.alert-success {
+    color: var(--ion-color-success);
+    border-color: var(--ion-color-success);
+}
+
+ion-alert.confirm-alert .alert-wrapper .alert-button-group .alert-button-inner {
     justify-content: center;
 }
 
-.confirm-alert .alert-button.alert-success {
-    color: var(--ion-color-success);
-    border-color: var(--ion-color-success);
+ion-title.start-title {
+    position: static;
+    padding-inline: 16px 8px;
+    text-align: start;
 }
 
 .input-row {
@@ -54,7 +62,7 @@
 .title-main,
 .title-sub {
     display: block;
-    max-width: 100%;
+    width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

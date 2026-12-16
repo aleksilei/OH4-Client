@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { useChatStore } from '@/stores/chat'
+import { confirmLogout } from '@/utils/logout'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -35,9 +36,14 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const chat = useChatStore()
   if (to.meta.requiresAuth && !chat.nick) return '/'
+    
+  if (to.path === '/' && chat.nick) {
+    if (!(await confirmLogout())) return false
+    chat.logout()
+  }
 })
 
 export default router

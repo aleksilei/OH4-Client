@@ -58,7 +58,7 @@ async function openUser(user: string) {
                 <ion-buttons slot="start">
                     <ion-back-button default-href="/rooms" />
                 </ion-buttons>
-                <ion-title>
+                <ion-title class="start-title">
                     <div class="title-main">{{ chat.currentChannel }}</div>
                     <button
                         type="button"
@@ -77,17 +77,24 @@ async function openUser(user: string) {
             :placeholder="`Message #${chat.currentChannel}`"
             @send="chat.sendChat"
             @open-user="openUser"
-        />
+        >
+            <template #empty>
+                <p>No received messages yet.<br>Shown messages consist of what you receive while online.</p>
+                <p>Tapping a user's name starts a private conversation.</p>
+                <p>Swipe a message left to reply!</p>
+            </template>
+        </ConversationView>
     </ion-page>
 </template>
 
 <style scoped>
 .room-topic {
+    width: 100%;
     padding: 0;
     border: none;
     background: none;
     font-family: inherit;
-    text-align: left;
+    text-align: start;
     color: var(--ion-color-primary);
     cursor: pointer;
 }

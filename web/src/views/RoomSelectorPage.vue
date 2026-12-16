@@ -77,25 +77,7 @@ async function join(channel: string) {
     router.push('/chat')
 }
 
-async function confirmLogout() {
-    const alert = await alertController.create({
-        header: 'Confirm logout?',
-        message:
-            'After logging out, you cannot send messages as this user. ' +
-            'Logging in again with this username creates a new user instead of logging back in. ' +
-            'This action cannot be undone.',
-        cssClass: 'confirm-alert',
-        buttons: [
-            { text: 'Cancel', role: 'cancel', cssClass: 'alert-cancel' },
-            { text: 'Logout', role: 'confirm', cssClass: 'alert-danger' }
-        ]
-    })
-    await alert.present()
-    
-    const { role } = await alert.onDidDismiss()
-    if (role !== 'confirm') return
-    
-    chat.logout()
+function logout() {
     ionRouter.navigate('/', 'root', 'replace')
 }
 
@@ -113,27 +95,28 @@ function openChat(peer: string) {
         </ion-buttons>
         <ion-title>Logged in as: {{ chat.nick }}</ion-title>
         <ion-buttons slot="end">
-            <ion-button color="danger" fill="outline" @click="confirmLogout">Logout</ion-button>
+            <ion-button color="danger" fill="outline" size="small" @click="logout">Logout</ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-
+    
     <ion-content class="ion-padding">
-        <ion-list>
-            <ion-list-header>
-                <ion-label>Rooms</ion-label>
-            </ion-list-header>
+        <h2>Rooms</h2>
+        <ion-list class="card-list" lines="none">
             <ion-item
                 v-for="ch in chat.channels"
                 :key="ch.name"
                 button
-                :color="ch.name === chat.currentChannel ? 'success' : undefined"
+                :detail="false"
+                class="card"
+                :class="{ current: ch.name === chat.currentChannel }"
                 @click="join(ch.name)"
             >
                 <ion-label>{{ ch.name }}</ion-label>
-                <ion-badge slot="end">{{ ch.users }}</ion-badge>
+                <span slot="end">{{ ch.users }} {{ ch.users === 1 ? 'user' : 'users' }}</span>
             </ion-item>
         </ion-list>
+
         <form @submit.prevent="create(roomName)" class="input-row">
             <ion-input
                 v-model="roomName"
@@ -142,27 +125,56 @@ function openChat(peer: string) {
                 fill="outline"
                 autofocus
             />
-            <ion-button type="submit" :disabled="!roomName.trim()">
-                Continue
-            </ion-button>
+            <ion-button type="submit" :disabled="!roomName.trim()">Create room</ion-button>
         </form>
-        <ion-list>
-            <ion-list-header>
-                <ion-label>Private chats</ion-label>
-            </ion-list-header>
+
+        <h2>Private chats</h2>
+        <ion-list class="card-list" lines="none">
             <ion-item
                 v-for="peer in chat.privateChats"
                 :key="peer"
                 button
+                :detail="false"
+                class="card"
                 @click="openChat(peer)"
             >
                 <ion-label>{{ peer }}</ion-label>
             </ion-item>
-            
-            <ion-item v-if="chat.privateChats.length === 0" lines="none">
-                <ion-label color="medium">Tap someone's name in a room to message them.</ion-label>
-            </ion-item>
         </ion-list>
+        <p v-if="chat.privateChats.length === 0" class="empty">
+            Tap someone's name in a room to message them.
+        </p>
     </ion-content>
   </ion-page>
 </template>
+
+<style scoped>
+h2 {
+    margin: 16px 0 12px;
+}
+
+ion-list.card-list {
+    background: transparent;
+    padding: 0;
+}
+
+ion-item.card {
+    --background: transparent;
+    --border-width: 1px;
+    --border-style: solid;
+    --border-color: var(--ion-color-medium);
+    --border-radius: 12px;
+    --inner-border-width: 0;
+    --min-height: 60px;
+    margin-bottom: 12px;
+}
+
+ion-item.card.current {
+    --background: rgba(var(--ion-color-success-rgb), 0.25);
+    --border-color: var(--ion-color-success);
+}
+
+.empty {
+    color: var(--ion-color-medium);
+}
+</style>
