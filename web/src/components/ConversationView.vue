@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { IonContent, IonFooter, IonList, IonToolbar } from '@ionic/vue'
 import { useChatStore } from '@/stores/chat'
 import type { ChatMessage } from '@/types/messages'
@@ -29,6 +29,18 @@ const content = ref<InstanceType<typeof IonContent>>()
 const composer = ref<InstanceType<typeof ChatComposer>>()
 const hasMessages = computed(() => props.entries.some(e => e.kind === 'message'))
 
+watch(() => props.entries.length, async () => {
+    const nearBottom = await isNearBottom()
+    await nextTick()
+    if (nearBottom) scrollToBottom()
+})
+
+async function isNearBottom(threshold = 150) {
+    const el = await content.value?.$el.getScrollElement()
+    if (!el) return true
+    return el.scrollHeight - el.scrollTop - el.clientHeight < threshold
+}
+
 function scrollToMessage(id: string) {
     document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     highlighted.value = id
@@ -47,8 +59,14 @@ async function onSend(text: string, inReplyTo?: string) {
     emit('send', text, inReplyTo)
 
     await nextTick()
-    await content.value?.$el.scrollToBottom(200)
+    scrollToBottom()
 }
+
+function scrollToBottom() {
+    content.value?.$el.scrollToBottom(200)
+}
+
+defineExpose({ scrollToBottom })
 </script>
 
 <template>

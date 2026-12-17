@@ -29,6 +29,12 @@ function submit() {
     replyingTo.value = null
 }
 
+function onEnter(e: KeyboardEvent) {
+    if (e.isComposing) return
+    e.preventDefault()
+    submit()
+}
+
 function cancelReply() {
     replyingTo.value = null
 }
@@ -62,6 +68,7 @@ defineExpose({ focus })
                 :placeholder="placeholder"
                 :auto-grow="true"
                 enterkeyhint="send"
+                @keydown.enter="onEnter"
             />
             <ion-button
                 type="submit"

@@ -9,7 +9,8 @@ import {
   IonList,
   IonButtons,
   IonBackButton,
-  modalController
+  modalController,
+  onIonViewDidEnter
 } from '@ionic/vue'
 import TopicDialog from '@/components/TopicDialog.vue';
 import { useChatStore } from '@/stores/chat';
@@ -18,6 +19,7 @@ import { alertController } from '@ionic/vue';
 import router from '@/router';
 
 const chat = useChatStore()
+const conversation = ref<InstanceType<typeof ConversationView>>()
 
 async function editTopic() {
     const modal = await modalController.create({
@@ -49,6 +51,10 @@ async function openUser(user: string) {
     
     router.push({ name: 'dm', params: { nick: user }})
 }
+
+onIonViewDidEnter(() => {
+    conversation.value?.scrollToBottom()
+})
 </script>
 
 <template>
@@ -73,6 +79,7 @@ async function openUser(user: string) {
         </ion-header>
 
         <ConversationView
+            ref="conversation"
             :entries="chat.timeline"
             :placeholder="`Message #${chat.currentChannel}`"
             @send="chat.sendChat"

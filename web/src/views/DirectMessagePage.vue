@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { IonBackButton, IonButtons, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue'
+import { ref, computed } from 'vue'
+import { onIonViewDidEnter, IonBackButton, IonButtons, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue'
 import { useChatStore } from '@/stores/chat'
 import ConversationView from '@/components/ConversationView.vue'
 
@@ -10,10 +10,15 @@ const props = defineProps<{
 
 const chat = useChatStore()
 const entries = computed(() => chat.conversation(props.nick))
+const conversation = ref<InstanceType<typeof ConversationView>>()
 
 function send(text: string, inReplyTo?: string) {
     chat.sendDirect(props.nick, text, inReplyTo)
 }
+
+onIonViewDidEnter(() => {
+    conversation.value?.scrollToBottom()
+})
 </script>
 
 <template>
@@ -30,7 +35,13 @@ function send(text: string, inReplyTo?: string) {
             </ion-toolbar>
         </ion-header>
 
-        <ConversationView :entries="entries" :placeholder="`Message ${nick}`" :authors-clickable="false" @send="send">
+        <ConversationView
+            ref="conversation"
+            :entries="entries"
+            :placeholder="`Message ${nick}`"
+            :authors-clickable="false"
+            @send="send"
+        >
             <template #empty>
                 <p>No messages yet.<br>{{ nick }} only receives messages when they are online.</p>
                 <p>Swipe a message left to reply!</p>
