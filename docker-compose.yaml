@@ -1,0 +1,43 @@
+name: oh4-chat
+
+services:
+  chatserver:
+    build: { context: ., target: chatserver }
+    restart: unless-stopped
+    init: true
+    volumes:
+      - logs:/logs
+    networks: [chat]
+    
+  connector:
+    build: { context: ., target: connector }
+    restart: unless-stopped
+    pid: "service:chatserver"
+    depends_on: [chatserver]
+    volumes:
+      - logs:/logs
+    ports:
+      - "8099:8080"
+    networks: [chat]
+    
+  inspect:
+    build: { context: ., target: inspect }
+    restart: unless-stopped
+    pid: "service:chatserver"
+    depends_on: [chatserver]
+    volumes:
+      - logs:/logs:ro
+      - ssh-keys:/etc/ssh/keys
+    ports:
+      - "2223:2222"
+    networks: [chat]
+
+volumes:
+  logs:
+  ssh-keys:
+    
+networks:
+  chat:
+    ipam:
+      config:
+        - subnet: 172.16.0.0/16

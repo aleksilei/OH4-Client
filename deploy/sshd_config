@@ -1,0 +1,14 @@
+Port 2222
+HostKey /etc/ssh/keys/ssh_host_ed25519_key
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers grader
+AuthorizedKeysFile .ssh/authorized_keys
+
+AllowTcpForwarding no
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+
+PrintMotd yes

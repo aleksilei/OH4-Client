@@ -1,0 +1,8 @@
+Hei arvioija!
+
+Olet kirjautunut docker-konttiin, mikä pyörii omalla palvelimellani.
+Kontista on tarkoituksella rajattu pääsy kontin ulkopuoliseen verkkoon.
+
+Lähdekoodi löytyy ~/src tietopolusta, minkä kommitti on käytössä tuotannossa.
+/logs tietopolusta löytyy logit palvelinprosesseille, joita voi seurata esim. tail -f komennolla.
+ps aux komennolla löytää palvelinten prosessit.
