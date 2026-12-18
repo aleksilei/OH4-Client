@@ -208,9 +208,9 @@ export const useChatStore = defineStore('chat', () => {
     function joinChannel(channel: string) {
         if (!nick.value) return
         if (channel == currentChannel.value) return
+        currentChannel.value = channel
         timeline.value = []
         topic.value = undefined 
-        currentChannel.value = channel
         send({ type: 2, channel, nick: nick.value })
     }
     
